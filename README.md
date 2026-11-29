@@ -34,3 +34,38 @@ MIT License
 ---
 
 Built by [Retsumdk](https://github.com/Retsumdk)
+
+## What it actually does
+
+Messages arrive in one agent protocol and leave in another. The gateway parses the source envelope, normalises it to the shared `AgentMessage` shape (`id`, `sender`, `receiver`, `content`, `timestamp`, `metadata`, `protocol`), then renders the target envelope — so a FIPA-ACL `REQUEST` can be read by a service that only speaks plain agent JSON.
+
+Supported protocols: `fipa-acl`, `agent-json`, `standard-http` (default target: `agent-json`).
+
+## Command line
+
+```bash
+bun run src/index.ts translate --from fipa-acl --to agent-json \
+  --message '{"performative":"REQUEST","sender":"agent-alpha","receiver":"agent-beta","content":"ping"}'
+
+bun run src/index.ts demo     # walks a FIPA message through the gateway
+```
+
+## Library
+
+```ts
+import { AgentGateway } from "./src/gateway";
+
+const gateway = new AgentGateway({ defaultProtocol: "agent-json" });
+const out = await gateway.handleIncoming(rawMessage, "fipa-acl", "agent-json");
+const batch = await gateway.processBatch([{ raw: a, from: "fipa-acl", to: "agent-json" }]);
+const caps = gateway.getCapabilities();
+```
+
+- `handleIncoming(message, sourceProtocol, targetProtocol)`
+- `processBatch(messages)` — one pass over many messages
+- `getCapabilities()` — the protocols and protocols pairs this instance can translate
+- `ProtocolTranslator.registerAdapter(adapter)` — add a protocol without touching the gateway
+
+## Tests
+
+`bun test` — covers the FIPA and agent-JSON codecs plus gateway routing.
